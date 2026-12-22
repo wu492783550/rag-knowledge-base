@@ -1,0 +1,39 @@
+name: rag-p0
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.0@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
+    ports:
+      - "127.0.0.1:56333:6333"
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: "no"
+  redis:
+    image: public.ecr.aws/docker/library/redis:7.4.6-alpine@sha256:3b73847e72874be07e6657b129a94761662b79bc0f679273757d4218573b2a98
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:56379:6379"
+    volumes:
+      - redis_data:/data
+    restart: "no"
+  object-store:
+    image: rag-garage:2.5.0
+    build:
+      context: ../.local/garage-image
+      dockerfile: ../../infra/garage/Dockerfile
+    command: ["server", "--single-node", "--default-bucket"]
+    ports:
+      - "127.0.0.1:19000:3900"
+    env_file:
+      - ../.local/garage.env
+    volumes:
+      - ../.local/garage.toml:/etc/garage.toml:ro
+      - object_data:/data
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+volumes:
+  qdrant_data:
+  redis_data:
+  object_data:

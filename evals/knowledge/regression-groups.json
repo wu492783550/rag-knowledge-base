@@ -1,0 +1,6 @@
+{
+  "synonym": ["kb-008", "kb-012", "kb-016", "kb-020", "kb-028", "kb-032", "kb-036", "kb-040", "kb-044", "kb-056", "kb-060", "kb-064", "kb-072", "kb-080", "kb-096", "kb-104", "kb-112"],
+  "common-term-ties": ["kb-006", "kb-026", "kb-030", "kb-058", "kb-062", "kb-094", "kb-110"],
+  "context-cutoff": ["kb-010", "kb-078", "kb-102", "kb-030", "kb-062"],
+  "generation-review": ["kb-104"]
+}

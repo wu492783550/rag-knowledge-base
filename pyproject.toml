@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["apps/api/src", "packages/rag_core/src", "."]
+addopts = "-ra"
+markers = ["integration: requires configured local MySQL or Qdrant services"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["apps/api/src", "packages/rag_core/src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]

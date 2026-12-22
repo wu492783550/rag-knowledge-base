@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: 同一冻结题集的检索与问答证据对照
+prompts:
+  - '{{question}}'
+providers:
+  - id: file://provider.py
+    label: keyword
+    config: {strategy: keyword, workers: 1}
+  - id: file://provider.py
+    label: dense
+    config: {strategy: dense, workers: 1}
+  - id: file://provider.py
+    label: hybrid
+    config: {strategy: hybrid, workers: 1}
+  - id: file://provider.py
+    label: hybrid-rerank
+    config: {strategy: hybrid-rerank, workers: 1}
+tests: file://cases.py
+defaultTest:
+  options:
+    disableVarExpansion: true
+  assert:
+    - type: javascript
+      value: 'output.acl_ok && output.citations_resolved === output.citations && output.answer_supported && output.rerank_ok'

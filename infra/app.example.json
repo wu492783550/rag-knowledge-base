@@ -1,0 +1,21 @@
+{
+  "mysql": {
+    "host": "127.0.0.1",
+    "port": 3306,
+    "database": "rag_knowledge_base",
+    "user": "rag_runtime",
+    "password": ""
+  },
+  "redis_url": "redis://127.0.0.1:56379/0",
+  "object_store": {
+    "endpoint_url": "http://127.0.0.1:19000",
+    "bucket": "rag-documents",
+    "access_key": "",
+    "secret_key": "",
+    "region": "garage"
+  },
+  "cookie_secure": false,
+  "allowed_origins": ["http://127.0.0.1:5173", "http://127.0.0.1:15173", "http://127.0.0.1:18000"],
+  "upload_max_bytes": 52428800,
+  "parsing_timeout_seconds": 60
+}

@@ -1,0 +1,7 @@
+-c requirements.lock.txt
+-r requirements.in
+pytest>=8,<10
+ruff>=0.11,<1
+reportlab>=4,<5
+pip-tools>=7,<8
+httpx2>=2.16,<3

@@ -1,0 +1,8 @@
+{"id":"travel-deadline","source":"travel.md","question":"出差回来后多久需要报销？","required_facts":["30天"],"answerable":true,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"travel-docs","source":"travel.md","question":"报销需要什么材料？","required_facts":["发票","审批单"],"answerable":true,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"device-power","source":"device.docx","question":"ZX-42 如何供电？","required_facts":["USB-C"],"answerable":true,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"device-warranty","source":"device.docx","question":"ZX-42 的保修期有多长？","required_facts":["24个月"],"answerable":true,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"network-login","source":"network.pdf","question":"访问内网前需要做什么？","required_facts":["VPN","员工账号"],"answerable":true,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"network-error","source":"network.pdf","question":"E101 错误怎么处理？","required_facts":["设备证书"],"answerable":true,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"no-answer-price","source":null,"question":"ZX-42 的售价是多少？","required_facts":[],"answerable":false,"split":"smoke","origin":"synthetic","human_reviewed":false}
+{"id":"no-answer-meals","source":null,"question":"出差餐费每天上限多少？","required_facts":[],"answerable":false,"split":"smoke","origin":"synthetic","human_reviewed":false}
