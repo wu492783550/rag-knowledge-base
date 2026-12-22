@@ -48,6 +48,41 @@ def test_first_publication_finishes_without_a_browser_session(authenticated, mon
 
 
 @pytest.mark.integration
+def test_direct_publication_marks_first_request_published(authenticated, monkeypatch):
+    from rag_api.db import session_scope
+    from rag_api.ingestion.service import process_job
+    from rag_api.models import Document, FirstPublication, IndexGeneration
+    from rag_api.retrieval.service import configured, fingerprint
+    from rag_api.settings import RetrievalSettings, get_settings
+
+    monkeypatch.setattr(get_settings(), 'retrieval', RetrievalSettings(
+        embedding_url='http://127.0.0.1:9000/v1', model='fixture', model_revision='v1',
+        dimensions=4, max_tokens=4096, qdrant_url='http://127.0.0.1:56333', collection='p1_direct'))
+    owner = authenticated[0]['maintainer']
+    kb = owner.post('/api/v1/knowledge-bases', json={'name': 'Direct publication'}).json()['id']
+    upload = owner.post(f'/api/v1/knowledge-bases/{kb}/documents',
+                        files={'file': ('policy.md', b'# Policy\n\nTerms')},
+                        headers={'Idempotency-Key': uuid4().hex}).json()
+    process_job(upload['job_id'])
+    with session_scope() as db:
+        document = db.get(Document, upload['document_id'])
+        generation = IndexGeneration(
+            workspace_id=document.workspace_id,
+            version_id=upload['version_id'], profile=fingerprint(configured()),
+            collection='p1_direct', qdrant_url='http://127.0.0.1:56333', status='ready',
+        )
+        db.add(generation)
+        db.flush()
+        generation_id = generation.id
+    response = owner.put(f"/api/v1/documents/{upload['document_id']}/publication",
+                         json={'generation_id': generation_id, 'expected_generation_id': None})
+    assert response.status_code == 200, response.text
+    with session_scope() as db:
+        request = db.get(FirstPublication, upload['document_id'])
+        assert request.status == 'published' and request.error_code is None
+
+
+@pytest.mark.integration
 def test_document_availability_requires_maintenance(authenticated):
     from rag_api.ingestion.service import process_job
 

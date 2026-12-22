@@ -81,6 +81,11 @@ def set_publication(db, document, generation, expected_generation):
     if document.active_generation_id != row.id:
         document.published_at = utcnow()
     document.active_generation_id = row.id
+    request = db.get(FirstPublication, document.id, with_for_update=True)
+    if request and request.target_version_id == version.id:
+        request.generation_id = row.id
+        request.status = 'published'
+        request.error_code = None
     return row
 
 
