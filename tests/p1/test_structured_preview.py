@@ -507,7 +507,7 @@ def test_new_upload_uses_frozen_structure_rule(authenticated, monkeypatch, forma
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize('choice', ['blank_pages', 'omitted_pages'])
+@pytest.mark.parametrize('choice', ['blank_pages', 'omitted_pages', 'generic_quality'])
 def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, monkeypatch, choice):
     from sqlalchemy import select
 
@@ -526,15 +526,17 @@ def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, m
     item = owner.post(path, files=files, data={'mode':'qa'}, headers={'Idempotency-Key':'initial'}).json()
     version, job_id = item['version_id'], item['job_id']
     def preview(*args, save_parsed, **kwargs):
-        save_parsed({'ready_for_indexing':False, 'review_reasons':['pdf_page_unreadable:2:no_ocr_text']})
+        reasons = ['cross_page_table_review:e1:e2'] if choice == 'generic_quality' else ['pdf_page_unreadable:2:no_ocr_text']
+        save_parsed({'ready_for_indexing':False, 'review_reasons':reasons})
         return [dict(location={'spans':[{'page':1}]}, text='Warranty lasts two years.',
                      text_hash='0'*64, chunk_id='warranty', ordinal=0, heading_path=[])]
     monkeypatch.setattr(service, 'parse_isolated', preview)
     service.process_job(job_id)
     endpoint = f'/api/v1/versions/{version}/pdf-review'
-    decision = {'checked_text':True, choice:[2]}
+    decision = {'checked_text':True} if choice == 'generic_quality' else {'checked_text':True, choice:[2]}
     assert clients['reader'].post(endpoint, json=decision).status_code == 404
-    assert owner.post(endpoint, json={'checked_text':True}).status_code == 422
+    if choice != 'generic_quality':
+        assert owner.post(endpoint, json={'checked_text':True}).status_code == 422
     assert owner.get(f'/api/v1/jobs/{job_id}').json()['can_review_pdf']
     chunks = f'/api/v1/versions/{version}/chunks'
     chunk_id = owner.get(chunks).json()['items'][0]['id']
@@ -544,7 +546,11 @@ def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, m
     monkeypatch.setattr(service, 'generate_pair', lambda *args: {'question':'How long?', 'answer':'two years'})
     service.process_job(job_id)
     state = owner.get(f'/api/v1/jobs/{job_id}').json()
-    assert state['status'] == 'preview_ready' and state['review_decision'][choice] == [2]
+    assert state['status'] == 'preview_ready'
+    if choice == 'generic_quality':
+        assert state['review_decision']['checked_text'] is True
+    else:
+        assert state['review_decision'][choice] == [2]
     current = owner.get(chunks).json()['items'][0]
     assert current['id'] == chunk_id and current['location']['qa']['answer'] == 'two years'
     with session_scope() as db:

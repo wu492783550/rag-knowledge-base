@@ -715,7 +715,9 @@ def get_job(job_id: str, principal: P):
         if can_manage and not document.disabled and version.status == job.status == 'review_required':
             latest = latest_edit_version(db, document.id)
             if latest and latest.id == version.id:
-                result['can_review_pdf'] = document.filename.lower().endswith('.pdf') and bool(job.review_locations)
+                if document.filename.lower().endswith('.pdf'):
+                    has_chunks = db.scalar(select(Chunk.id).where(Chunk.version_id == version.id).limit(1)) is not None
+                    result['can_review_pdf'] = has_chunks
                 result['can_review_pptx'] = document.filename.lower().endswith('.pptx')
         return s.JobView(**result)
 
@@ -761,9 +763,7 @@ def submit_document_review(version_id, data, principal):
             raise HTTPException(409)
         missing = set()
         if not presentation:
-            if not job.review_locations:
-                raise HTTPException(409)
-            missing = {int(p) for p in job.review_locations.get('pdf_page_unreadable', [])}
+            missing = {int(p) for p in (job.review_locations or {}).get('pdf_page_unreadable', [])}
             blank, omitted = set(data.blank_pages), set(data.omitted_pages)
             if blank & omitted or (blank | omitted) != missing:
                 raise HTTPException(422)
@@ -786,7 +786,7 @@ def submit_document_review(version_id, data, principal):
         for row in chunks:
             for span in row.location['rag_source_v1']['spans']:
                 bounds = span.get('page_span')
-                if span.get('table_review') or span.get('page') in missing or (
+                if span.get('page') in missing or (
                         bounds and any(bounds[0] <= page <= bounds[1] for page in missing)):
                     raise HTTPException(409)
         job.review_decision = data.model_dump() | {'reviewer': principal.id, 'at': utcnow().isoformat(),
