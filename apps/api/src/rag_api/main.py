@@ -83,6 +83,8 @@ def create_app() -> FastAPI:
             code, message = 'document_edit_conflict', 'Document changed. Open the editor again.'
         if exc.status_code == 409 and exc.detail == 'upload_version_expired':
             code, message = 'upload_version_expired', 'The previous version expired. Submit it as a new upload.'
+        if exc.status_code == 409 and exc.detail == 'document_review_required':
+            code, message = 'document_review_required', 'Review the document version before publishing.'
         if exc.status_code == 422 and exc.detail == 'model_api_key_required':
             code, message = 'model_api_key_required', 'An API key is required for this model connection.'
         if exc.status_code == 422 and exc.detail == 'question_context_too_large':

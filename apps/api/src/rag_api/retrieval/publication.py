@@ -11,6 +11,7 @@ from rag_api.models import (
     DocumentVersion,
     FirstPublication,
     IndexGeneration,
+    IngestionJob,
     KnowledgeBase,
     ModelProfile,
     User,
@@ -21,6 +22,9 @@ from rag_api.security import Principal
 
 
 def _has_legacy_table_review(db, version_id):
+    job = db.scalar(select(IngestionJob).where(IngestionJob.version_id == version_id))
+    if job and (job.review_decision or {}).get('checked_text') is True:
+        return False
     return db.scalar(select(Chunk.id).where(
         Chunk.version_id == version_id,
         func.json_contains(func.json_extract(Chunk.location, '$.rag_source_v1.spans[*].table_review'), 'true') == 1,
@@ -104,7 +108,11 @@ def request_first_publication(db, principal, document_id):
     document = lock_document_for_publication(db, principal, document_id)
     request = db.get(FirstPublication, document_id)
     version = _latest_version(db, document_id)
-    if document.disabled or version is None or version.status != 'preview_ready':
+    if document.disabled or version is None:
+        raise HTTPException(409)
+    if version.status == 'review_required':
+        raise HTTPException(409, detail='document_review_required')
+    if version.status != 'preview_ready':
         raise HTTPException(409)
     if request and request.status == 'pending' and request.generation_id:
         return request

@@ -57,6 +57,7 @@ export const messages = {
     ingestion_dependency_unavailable: '文档处理服务暂不可用，请稍后重试。',
     upload_document_deleted: '上一次上传的文档已删除，请重新上传。',
     document_edit_conflict: '文档已更新或停用，请返回文档列表重新打开编辑。',
+    document_review_required: '请先完成文档复核，再提交发布。',
     upload_version_expired: '上一次上传的版本已到期，请重新上传。',
     model_api_key_required: '此模型使用 Bearer 鉴权，请填写 API Key。',
     model_connection_timeout: '模型服务响应超时。请检查服务状态或调整连接超时。',

@@ -514,6 +514,7 @@ def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, m
     from rag_api.db import session_scope
     from rag_api.ingestion import service
     from rag_api.models import ChunkTerm, FirstPublication, ModelProfile
+    from rag_api.retrieval.publication import _has_legacy_table_review
 
     clients, users = authenticated
     owner = clients['maintainer']
@@ -528,7 +529,8 @@ def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, m
     def preview(*args, save_parsed, **kwargs):
         reasons = ['cross_page_table_review:e1:e2'] if choice == 'generic_quality' else ['pdf_page_unreadable:2:no_ocr_text']
         save_parsed({'ready_for_indexing':False, 'review_reasons':reasons})
-        return [dict(location={'spans':[{'page':1}]}, text='Warranty lasts two years.',
+        span = {'page':1, **({'table_review':True} if choice == 'generic_quality' else {})}
+        return [dict(location={'spans':[span]}, text='Warranty lasts two years.',
                      text_hash='0'*64, chunk_id='warranty', ordinal=0, heading_path=[])]
     monkeypatch.setattr(service, 'parse_isolated', preview)
     service.process_job(job_id)
@@ -540,6 +542,9 @@ def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, m
     assert owner.get(f'/api/v1/jobs/{job_id}').json()['can_review_pdf']
     chunks = f'/api/v1/versions/{version}/chunks'
     chunk_id = owner.get(chunks).json()['items'][0]['id']
+    if choice == 'generic_quality':
+        with session_scope() as db:
+            assert _has_legacy_table_review(db, version)
     assert owner.post(endpoint, json=decision).status_code == 202
     assert owner.post(endpoint, json=decision).status_code == 202
     monkeypatch.setattr(service, 'parse_isolated', lambda *a, **kw: pytest.fail('reparsed reviewed PDF'))
@@ -549,6 +554,8 @@ def test_pdf_manual_review_reuses_chunks_and_queues_publication(authenticated, m
     assert state['status'] == 'preview_ready'
     if choice == 'generic_quality':
         assert state['review_decision']['checked_text'] is True
+        with session_scope() as db:
+            assert not _has_legacy_table_review(db, version)
     else:
         assert state['review_decision'][choice] == [2]
     current = owner.get(chunks).json()['items'][0]

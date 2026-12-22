@@ -75,7 +75,9 @@ function TaskList({ kb, maintain }: { kb: string; maintain: boolean }) {
       { title: l.filename, dataIndex: 'filename' },
       { title: '解析状态', render: (_, row) => t.statuses[row.ingestion_status ?? ''] ?? row.ingestion_status ?? '暂无任务' },
       { title: '发布状态', render: (_, row) => {
-        const progress = row.first_publication_status === 'failed'
+        const progress = row.ingestion_status === 'review_required'
+          ? l.reviewBlocksPublication
+          : row.first_publication_status === 'failed'
           ? l.publicationErrors[row.publication_error_code ?? ''] || l.firstPublicationFailed
           : row.first_publication_status === 'pending' ? l.publishingDocument : undefined;
         const published = row.active_version_id && (row.disabled ? l.publishedDisabled : l.publishedCitation);
