@@ -5,6 +5,7 @@ import pytest
 from rag_core.answers import (
     completion_body,
     evidence_budget,
+    normalize_cjk_spacing,
     parse_completion,
     reflection_body,
     select_evidence,
@@ -52,6 +53,18 @@ def test_lower_ranked_sources_reach_context_within_serialized_budget():
     for rank in (6, 8):
         assert selected[f'source-{rank}']['text'] == passages[rank - 1][1]
     assert len(tokenizer().encode_ordinary(json.dumps(list(selected.values()), ensure_ascii=False))) <= 512
+
+
+def test_evidence_window_finds_ocr_spaced_cjk_terms():
+    question = '\u91c7\u8d2d\u6587\u4ef6\u83b7\u53d6\u65b9\u5f0f'
+    passage = ('unrelated text ' * 900) + (
+        '\u91c7 \u8d2d \u6587 \u4ef6 \u83b7 \u53d6 \u65b9 \u5f0f\uff1a'
+        '\u4ece\u533b\u9662\u91c7\u8d2d\u5e73\u53f0\u4e0b\u8f7d\u8c08\u5224\u6587\u4ef6\u3002')
+
+    selected = select_evidence(question, [('source', passage)], 128)
+
+    assert selected
+    assert question in normalize_cjk_spacing(selected[0][1]['text'])
 
 
 def test_long_ranked_passages_use_excerpt_budget_for_later_sources():

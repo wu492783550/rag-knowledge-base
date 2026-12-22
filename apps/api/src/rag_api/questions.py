@@ -182,7 +182,11 @@ def prepare_round(request, kb_id, keys, question, budget):
     passages = {}
     for key in keys:
         chunk, _ = rows[key]
-        passages[key] = chunk.location.get('qa', {}).get('answer', chunk.text)
+        # QA summaries help rank a chunk, but they are lossy and can omit a
+        # nearby table cell or qualification needed by the user's question.
+        # Ground generation in the authorized source chunk so retrieval cannot
+        # claim a hit while the answer stage sees only the summary.
+        passages[key] = chunk.text
     selected = select_evidence(question, passages.items(), budget)
     exact_match = any(faq in item['text'] for key, item in selected for faq in matching_qa(question, passages[key]))
     citations = {}

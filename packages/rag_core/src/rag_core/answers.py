@@ -18,6 +18,11 @@ QA_PAIR = re.compile(
 SECTION_HEADING = re.compile(r'^[ \t]*(?:#{1,6}[ \t]+|\d+(?:\.\d+)+[ \t]+)[^\r\n]+', re.MULTILINE)
 
 
+def normalize_cjk_spacing(text):
+    """Remove OCR whitespace inserted between adjacent CJK characters."""
+    return re.sub(r'(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])', '', text)
+
+
 class RewrittenQuestion(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=512)
@@ -56,7 +61,7 @@ def rewrite_body(question, history, model_context_tokens):
 
 def query_terms(text):
     terms = set()
-    for word in re.findall(r'[\u3400-\u9fff]+|[^\W_]+', text.casefold()):
+    for word in re.findall(r'[\u3400-\u9fff]+|[^\W_]+', normalize_cjk_spacing(text).casefold()):
         if len(word) > 1 and '\u3400' <= word[0] <= '\u9fff':
             terms.update(word[i:i + 2] for i in range(len(word) - 1))
         else:

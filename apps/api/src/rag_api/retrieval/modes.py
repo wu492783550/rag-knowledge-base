@@ -1,6 +1,7 @@
 import hashlib
 import re
 
+from rag_core.answers import normalize_cjk_spacing
 from rag_core.retrieval import reciprocal_rank as fuse  # noqa: F401
 
 
@@ -15,7 +16,7 @@ def index_units(mode, text, location):
 
 
 def terms(text):
-    tokens = re.findall(r'[a-z0-9]+|[\u3400-\u9fff]+', text.lower())
+    tokens = re.findall(r'[a-z0-9]+|[\u3400-\u9fff]+', normalize_cjk_spacing(text).lower())
     return {term for word in tokens for term in (
         [word[i:i + 2] for i in range(len(word) - 1)]
         if len(word) > 1 and '\u3400' <= word[0] <= '\u9fff' else [word]
